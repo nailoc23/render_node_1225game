@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12.25초 게임 - 참가자</title>
+  <style>
+    body { font-family: sans-serif; max-width: 460px; margin: 40px auto; padding: 0 16px; text-align: center; }
+    input { font-size: 16px; padding: 10px; width: 65%; }
+    button { font-size: 18px; padding: 12px 20px; cursor: pointer; }
+    #stopBtn { width: 100%; height: 140px; font-size: 28px; margin-top: 24px; }
+    .info { margin-top: 16px; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <h1>12.25초 맞추기</h1>
+
+  <form id="joinForm">
+    <input id="nameInput" type="text" placeholder="이름을 입력하세요" required maxlength="20" />
+    <button type="submit">참가 등록</button>
+  </form>
+
+  <div class="info" id="statusMsg">이름을 입력하고 참가 등록을 해주세요.</div>
+
+  <button id="stopBtn" disabled>STOP</button>
+
+  <div class="info" id="resultMsg"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const joinForm = document.getElementById("joinForm");
+    const nameInput = document.getElementById("nameInput");
+    const statusMsg = document.getElementById("statusMsg");
+    const stopBtn = document.getElementById("stopBtn");
+    const resultMsg = document.getElementById("resultMsg");
+
+    let joined = false;
+    let currentStatus = "waiting";
+    let stoppedThisRound = false;
+
+    joinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) return;
+      socket.emit("player:join", name);
+    });
+
+    socket.on("player:joined", ({ name }) => {
+      joined = true;
+      nameInput.disabled = true;
+      joinForm.querySelector("button").disabled = true;
+      statusMsg.textContent = `${name}님 등록 완료! 사회자가 시작할 때까지 기다려 주세요.`;
+      updateStopButton();
+    });
+
+    socket.on("game:state", (state) => {
+      currentStatus = state.status;
+      if (state.status === "playing") {
+        // 새 라운드 시작 시 STOP 버튼 초기화
+        const me = state.players.find((p) => p.id === socket.id);
+        stoppedThisRound = !!(me && me.elapsed !== null);
+        if (!stoppedThisRound) {
+          resultMsg.textContent = "";
+        }
+        if (joined) {
+          statusMsg.textContent = "게임 진행 중! 12.25초에 맞춰 STOP을 누르세요!";
+        }
+      } else if (state.status === "finished" && joined) {
+        statusMsg.textContent = "이번 라운드가 종료되었습니다.";
+      }
+      updateStopButton();
+    });
+
+    stopBtn.addEventListener("click", () => {
+      socket.emit("player:stop");
+      stoppedThisRound = true;
+      updateStopButton();
+    });
+
+    socket.on("player:result", ({ elapsed, diff, target }) => {
+      resultMsg.innerHTML = `내 기록: <strong>${elapsed.toFixed(3)}초</strong><br/>목표(${target}초) 오차: <strong>${diff.toFixed(3)}초</strong>`;
+    });
+
+    function updateStopButton() {
+      stopBtn.disabled = !(joined && currentStatus === "playing" && !stoppedThisRound);
+    }
+  </script>
+</body>
+</html>

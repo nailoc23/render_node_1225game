@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12.25초 게임 - 사회자 화면</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 780px;
+      margin: 40px auto;
+      padding: 0 16px;
+    }
+    button {
+      font-size: 16px;
+      padding: 10px 18px;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+    .timer-box {
+      font-size: 36px;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+      margin: 16px 0;
+      padding: 12px 18px;
+      background: #f5f7fa;
+      border: 1px solid #dce3ec;
+      border-radius: 8px;
+      display: inline-block;
+    }
+    .timer-box .label {
+      display: block;
+      font-size: 13px;
+      font-weight: normal;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .timer-box .sep {
+      color: #888;
+      margin: 0 10px;
+    }
+    .status {
+      margin: 14px 0;
+      font-weight: bold;
+      font-size: 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    .winner {
+      background: #fff7cc;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>사회자 화면</h1>
+
+  <div>
+    <button id="startBtn">게임 시작</button>
+    <button id="finishBtn">결과 확정</button>
+  </div>
+
+  <div class="timer-box" id="timerBox">
+    <span class="label">현재 진행 시간 / 목표 시간</span>
+    <span id="elapsedDisplay">00.000s</span>
+    <span class="sep">/</span>
+    <span id="targetDisplay">12.250s</span>
+  </div>
+
+  <div class="status" id="statusText">상태: 대기 중</div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>순위</th>
+        <th>참가자</th>
+        <th>기록(초)</th>
+        <th>오차(초)</th>
+      </tr>
+    </thead>
+    <tbody id="playerList"></tbody>
+  </table>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const startBtn = document.getElementById("startBtn");
+    const finishBtn = document.getElementById("finishBtn");
+    const statusText = document.getElementById("statusText");
+    const playerList = document.getElementById("playerList");
+    const elapsedDisplay = document.getElementById("elapsedDisplay");
+    const targetDisplay = document.getElementById("targetDisplay");
+
+    let targetSeconds = 12.25;
+    let currentStartTime = null;
+    let timerInterval = null;
+
+    targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
+
+    function formatSeconds(sec) {
+      const fixed = Math.max(0, sec).toFixed(3);
+      return sec < 10 ? `0${fixed}s` : `${fixed}s`;
+    }
+
+    function updateElapsed() {
+      if (currentStartTime === null) {
+        elapsedDisplay.textContent = "00.000s";
+        return;
+      }
+      const sec = (Date.now() - currentStartTime) / 1000;
+      elapsedDisplay.textContent = formatSeconds(sec);
+    }
+
+    function startTimerLoop() {
+      stopTimerLoop();
+      updateElapsed();
+      timerInterval = setInterval(updateElapsed, 30);
+    }
+
+    function stopTimerLoop() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    startBtn.addEventListener("click", () => {
+      socket.emit("host:start");
+    });
+
+    finishBtn.addEventListener("click", () => {
+      socket.emit("host:finish");
+    });
+
+    socket.on("game:state", (state) => {
+      if (typeof state.targetSeconds === "number") {
+        targetSeconds = state.targetSeconds;
+        targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
+      }
+
+      currentStartTime = state.startTime;
+
+      if (state.status === "playing" && state.startTime) {
+        startTimerLoop();
+      } else {
+        stopTimerLoop();
+        if (state.status === "waiting") {
+          elapsedDisplay.textContent = "00.000s";
+        }
+      }
+
+      const labelMap = {
+        waiting: "대기 중",
+        playing: "진행 중 (STOP 대기)",
+        finished: "결과 확정"
+      };
+      statusText.textContent = `상태: ${labelMap[state.status] || state.status} | 참가자 ${state.players.length}명`;
+
+      const rankedWithRecord = state.players.filter((p) => p.diff !== null);
+      const winnerId =
+        state.status === "finished" && rankedWithRecord.length > 0
+          ? rankedWithRecord[0].id
+          : null;
+
+      playerList.innerHTML = state.players
+        .map((p, idx) => {
+          const isWinner = p.id === winnerId;
+          return `
+            <tr class="${isWinner ? "winner" : ""}">
+              <td>${p.diff !== null ? idx + 1 : "-"}</td>
+              <td>${escapeHtml(p.name)} ${isWinner ? "🏆 우승" : ""}</td>
+              <td>${p.elapsed !== null ? p.elapsed.toFixed(3) + "s" : "대기/진행중"}</td>
+              <td>${p.diff !== null ? p.diff.toFixed(3) + "s" : "-"}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>

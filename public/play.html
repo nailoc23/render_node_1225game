@@ -5,11 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>12.25초 게임 - 참가자</title>
   <style>
-    body { font-family: sans-serif; max-width: 460px; margin: 40px auto; padding: 0 16px; text-align: center; }
-    input { font-size: 16px; padding: 10px; width: 65%; }
-    button { font-size: 18px; padding: 12px 20px; cursor: pointer; }
-    #stopBtn { width: 100%; height: 140px; font-size: 28px; margin-top: 24px; }
-    .info { margin-top: 16px; font-size: 17px; }
+    body {
+      font-family: sans-serif;
+      max-width: 460px;
+      margin: 40px auto;
+      padding: 0 16px;
+      text-align: center;
+    }
+    input {
+      font-size: 16px;
+      padding: 10px;
+      width: 65%;
+    }
+    button {
+      font-size: 18px;
+      padding: 12px 20px;
+      cursor: pointer;
+    }
+    #stopBtn {
+      width: 100%;
+      height: 140px;
+      font-size: 28px;
+      margin-top: 24px;
+    }
+    #stopBtn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .info {
+      margin-top: 16px;
+      font-size: 17px;
+    }
   </style>
 </head>
 <body>
@@ -38,6 +64,8 @@
     let joined = false;
     let currentStatus = "waiting";
     let stoppedThisRound = false;
+    // 클릭 직후 서버 응답이 오기 전까지 중복 전송을 막기 위한 전송 중 플래그
+    let isSubmittingStop = false;
 
     joinForm.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -56,34 +84,73 @@
 
     socket.on("game:state", (state) => {
       currentStatus = state.status;
-      if (state.status === "playing") {
-        // 새 라운드 시작 시 STOP 버튼 초기화
-        const me = state.players.find((p) => p.id === socket.id);
-        stoppedThisRound = !!(me && me.elapsed !== null);
-        if (!stoppedThisRound) {
+      const me = state.players.find((p) => p.id === socket.id);
+      stoppedThisRound = !!(me && me.elapsed !== null);
+
+      // 서버에서 내 기록이 확인되면 전송 중 상태 해제
+      if (stoppedThisRound || state.status !== "playing") {
+        isSubmittingStop = false;
+      }
+
+      if (state.status === "waiting") {
+        isSubmittingStop = false;
+        resultMsg.textContent = "";
+        if (joined) {
+          statusMsg.textContent = "다음 게임 대기 중! 사회자가 시작할 때까지 기다려 주세요.";
+        }
+      } else if (state.status === "playing") {
+        if (!stoppedThisRound && !isSubmittingStop) {
           resultMsg.textContent = "";
         }
-        if (joined) {
+        if (joined && !isSubmittingStop) {
           statusMsg.textContent = "게임 진행 중! 12.25초에 맞춰 STOP을 누르세요!";
         }
       } else if (state.status === "finished" && joined) {
         statusMsg.textContent = "이번 라운드가 종료되었습니다.";
       }
+
       updateStopButton();
     });
 
+    // STOP 버튼 클릭 시 즉시 잠금 + 피드백 표시 + 중복 전송 방지
     stopBtn.addEventListener("click", () => {
-      socket.emit("player:stop");
+      // 이미 이번 라운드에 기록했거나, 현재 전송 중이거나, 진행 중 상태가 아니면 무시
+      if (stoppedThisRound || isSubmittingStop || !joined || currentStatus !== "playing") {
+        return;
+      }
+
+      isSubmittingStop = true;
       stoppedThisRound = true;
       updateStopButton();
+
+      // 클릭 즉시 화면 피드백 제공
+      statusMsg.textContent = "STOP 기록 전송 중...";
+      resultMsg.textContent = "기록을 반영하고 있습니다.";
+
+      socket.emit("player:stop");
     });
 
     socket.on("player:result", ({ elapsed, diff, target }) => {
+      // 서버 결과 수신 완료: 전송 중 상태 해제 및 최종 기록 표시
+      isSubmittingStop = false;
+      stoppedThisRound = true;
+      statusMsg.textContent = "STOP 기록 완료!";
       resultMsg.innerHTML = `내 기록: <strong>${elapsed.toFixed(3)}초</strong><br/>목표(${target}초) 오차: <strong>${diff.toFixed(3)}초</strong>`;
+      updateStopButton();
     });
 
+    // 버튼 비활성화 여부와 버튼 문구(STOP / 전송 중... / 기록 완료)를 함께 갱신
     function updateStopButton() {
-      stopBtn.disabled = !(joined && currentStatus === "playing" && !stoppedThisRound);
+      const canStop = joined && currentStatus === "playing" && !stoppedThisRound && !isSubmittingStop;
+      stopBtn.disabled = !canStop;
+
+      if (isSubmittingStop) {
+        stopBtn.textContent = "전송 중...";
+      } else if (stoppedThisRound) {
+        stopBtn.textContent = "기록 완료";
+      } else {
+        stopBtn.textContent = "STOP";
+      }
     }
   </script>
 </body>

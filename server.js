@@ -95,14 +95,20 @@ io.on("connection", (socket) => {
     if (player.elapsed !== null) return;
 
     const now = Date.now();
-    const elapsed = Number(((now - gameState.startTime) / 1000).toFixed(3));
+    // 서버 기준 시작 시각(startTime)과 STOP 수신 시각(now)의 차이(ms)
+    const rawMs = now - gameState.startTime;
+    const elapsed = Number((rawMs / 1000).toFixed(3));
     const diff = Number(Math.abs(elapsed - TARGET_SECONDS).toFixed(3));
 
     player.elapsed = elapsed;
     player.diff = diff;
     player.stoppedAt = now;
 
-    console.log(`[STOP 클릭] ${player.name}: ${elapsed}초 (오차 ${diff}초)`);
+    // 서버 콘솔(및 Render Logs)에서 startTime, now, 차이(rawMs)와 계산 결과 확인용 로그
+    console.log(
+      `[STOP 클릭] ${player.name}: startTime=${gameState.startTime}, now=${now}, 차이=${rawMs}ms (${elapsed}초, 오차=${diff}초)`
+    );
+
     socket.emit("player:result", {
       name: player.name,
       elapsed,

@@ -11,6 +11,63 @@
       margin: 40px auto;
       padding: 0 16px;
     }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .top-bar h1 {
+      margin: 0;
+    }
+    .qr-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 8px 12px;
+      margin-right: 0;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .qr-toggle-btn:hover,
+    .qr-toggle-btn[aria-expanded="true"] {
+      background: #f1f5f9;
+      border-color: #64748b;
+    }
+    .qr-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 20;
+      width: 230px;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+      text-align: center;
+    }
+    .qr-popover.open {
+      display: block;
+    }
+    .qr-popover img {
+      display: block;
+      width: 180px;
+      height: 180px;
+      object-fit: contain;
+      margin: 0 auto 8px;
+    }
+    .qr-caption {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.4;
+    }
     button {
       font-size: 16px;
       padding: 10px 18px;
@@ -61,7 +118,34 @@
   </style>
 </head>
 <body>
-  <h1>사회자 화면</h1>
+  <div class="top-bar">
+    <h1>사회자 화면</h1>
+
+    <button
+      type="button"
+      id="qrToggleBtn"
+      class="qr-toggle-btn"
+      aria-expanded="false"
+      aria-controls="qrPopover"
+      title="참가자 접속 QR 코드 보기/숨기기"
+    >
+      <!-- QR 아이콘 SVG -->
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        <path d="M14 14h3v3h-3z"></path>
+        <path d="M20 14v3"></path>
+        <path d="M14 20h7"></path>
+      </svg>
+      <span>QR</span>
+    </button>
+
+    <div id="qrPopover" class="qr-popover" role="dialog" aria-label="참가자 접속 QR 코드">
+      <img src="/images/qr-play.png" alt="참가자 접속 QR 코드" />
+      <div class="qr-caption">스마트폰 카메라로 스캔해 참가 페이지에 접속하세요.</div>
+    </div>
+  </div>
 
   <div>
     <button id="startBtn">게임 시작</button>
@@ -99,6 +183,9 @@
     const elapsedDisplay = document.getElementById("elapsedDisplay");
     const targetDisplay = document.getElementById("targetDisplay");
 
+    const qrToggleBtn = document.getElementById("qrToggleBtn");
+    const qrPopover = document.getElementById("qrPopover");
+
     let targetSeconds = 12.25;
     let currentStartTime = null;
     let currentStatus = "waiting";
@@ -106,6 +193,29 @@
     let rafId = null;
 
     targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
+
+    // QR 아이콘 클릭 시 팝업 표시/숨김 토글
+    qrToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = qrPopover.classList.toggle("open");
+      qrToggleBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    // 팝업 바깥 영역 클릭 시 닫기
+    document.addEventListener("click", (e) => {
+      if (!qrPopover.contains(e.target) && !qrToggleBtn.contains(e.target)) {
+        qrPopover.classList.remove("open");
+        qrToggleBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    // ESC 키로도 닫기
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        qrPopover.classList.remove("open");
+        qrToggleBtn.setAttribute("aria-expanded", "false");
+      }
+    });
 
     function formatSeconds(sec) {
       const fixed = Math.max(0, sec).toFixed(3);

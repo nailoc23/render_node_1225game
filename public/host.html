@@ -5,17 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>12.25초 게임 - 사회자 화면</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       font-family: sans-serif;
-      max-width: 780px;
-      margin: 40px auto;
-      padding: 0 16px;
+      margin: 0;
+      min-height: 100vh;
+      background-color: #0f172a;
+      background-image: url("/images/slides_01.webp");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      padding: 24px 16px;
     }
+
+    /* 우측 상단 화면 표시/숨김 토글 아이콘 버튼 */
+    .screen-toggle-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 40;
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+    .screen-toggle-btn:hover {
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    /* 배경 위 사회자 패널 */
+    .host-panel {
+      max-width: 780px;
+      margin: 16px auto 0;
+      padding: 24px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+    .host-panel.hidden {
+      display: none;
+    }
+
     .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       position: relative;
+      padding-right: 48px; /* 우측 상단 고정 토글 버튼과 겹침 방지 */
       margin-bottom: 12px;
     }
     .top-bar h1 {
@@ -105,6 +155,7 @@
       width: 100%;
       border-collapse: collapse;
       margin-top: 16px;
+      background: rgba(255, 255, 255, 0.85);
     }
     th, td {
       border: 1px solid #ddd;
@@ -118,60 +169,86 @@
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <h1>사회자 화면</h1>
+  <!-- 우측 상단: 사회자 화면 보이기/숨기기 아이콘 버튼 -->
+  <button
+    type="button"
+    id="screenToggleBtn"
+    class="screen-toggle-btn"
+    aria-expanded="true"
+    aria-controls="hostPanel"
+    title="사회자 화면 숨기기"
+    aria-label="사회자 화면 숨기기"
+  >
+    <!-- 눈(보이기) 아이콘 SVG -->
+    <svg id="eyeOpenIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+    <!-- 눈 감음(숨김) 아이콘 SVG -->
+    <svg id="eyeClosedIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display: none;">
+      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19"></path>
+      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+      <line x1="1" y1="1" x2="23" y2="23"></line>
+    </svg>
+  </button>
 
-    <button
-      type="button"
-      id="qrToggleBtn"
-      class="qr-toggle-btn"
-      aria-expanded="false"
-      aria-controls="qrPopover"
-      title="참가자 접속 QR 코드 보기/숨기기"
-    >
-      <!-- QR 아이콘 SVG -->
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-        <path d="M14 14h3v3h-3z"></path>
-        <path d="M20 14v3"></path>
-        <path d="M14 20h7"></path>
-      </svg>
-      <span>QR</span>
-    </button>
+  <main id="hostPanel" class="host-panel">
+    <div class="top-bar">
+      <h1>사회자 화면</h1>
 
-    <div id="qrPopover" class="qr-popover" role="dialog" aria-label="참가자 접속 QR 코드">
-      <img src="/images/qr-play.png" alt="참가자 접속 QR 코드" />
-      <div class="qr-caption">스마트폰 카메라로 스캔해 참가 페이지에 접속하세요.</div>
+      <button
+        type="button"
+        id="qrToggleBtn"
+        class="qr-toggle-btn"
+        aria-expanded="false"
+        aria-controls="qrPopover"
+        title="참가자 접속 QR 코드 보기/숨기기"
+      >
+        <!-- QR 아이콘 SVG -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <path d="M14 14h3v3h-3z"></path>
+          <path d="M20 14v3"></path>
+          <path d="M14 20h7"></path>
+        </svg>
+        <span>QR</span>
+      </button>
+
+      <div id="qrPopover" class="qr-popover" role="dialog" aria-label="참가자 접속 QR 코드">
+        <img src="/images/qr-play.png" alt="참가자 접속 QR 코드" />
+        <div class="qr-caption">스마트폰 카메라로 스캔해 참가 페이지에 접속하세요.</div>
+      </div>
     </div>
-  </div>
 
-  <div>
-    <button id="startBtn">게임 시작</button>
-    <button id="finishBtn">결과 확정</button>
-  </div>
+    <div>
+      <button id="startBtn">게임 시작</button>
+      <button id="finishBtn">결과 확정</button>
+    </div>
 
-  <div class="timer-box" id="timerBox">
-    <span class="label">현재 진행 시간 / 목표 시간</span>
-    <span id="elapsedDisplay">00.000s</span>
-    <span class="sep">/</span>
-    <span id="targetDisplay">12.250s</span>
-  </div>
+    <div class="timer-box" id="timerBox">
+      <span class="label">현재 진행 시간 / 목표 시간</span>
+      <span id="elapsedDisplay">00.000s</span>
+      <span class="sep">/</span>
+      <span id="targetDisplay">12.250s</span>
+    </div>
 
-  <div class="status" id="statusText">상태: 대기 중</div>
+    <div class="status" id="statusText">상태: 대기 중</div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>순위</th>
-        <th>참가자</th>
-        <th>기록(초)</th>
-        <th>오차(초)</th>
-      </tr>
-    </thead>
-    <tbody id="playerList"></tbody>
-  </table>
+    <table>
+      <thead>
+        <tr>
+          <th>순위</th>
+          <th>참가자</th>
+          <th>기록(초)</th>
+          <th>오차(초)</th>
+        </tr>
+      </thead>
+      <tbody id="playerList"></tbody>
+    </table>
+  </main>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -183,6 +260,11 @@
     const elapsedDisplay = document.getElementById("elapsedDisplay");
     const targetDisplay = document.getElementById("targetDisplay");
 
+    const screenToggleBtn = document.getElementById("screenToggleBtn");
+    const hostPanel = document.getElementById("hostPanel");
+    const eyeOpenIcon = document.getElementById("eyeOpenIcon");
+    const eyeClosedIcon = document.getElementById("eyeClosedIcon");
+
     const qrToggleBtn = document.getElementById("qrToggleBtn");
     const qrPopover = document.getElementById("qrPopover");
 
@@ -193,6 +275,25 @@
     let rafId = null;
 
     targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
+
+    // 우측 상단 아이콘 클릭 시 사회자 화면 표시/숨김 토글
+    screenToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isHidden = hostPanel.classList.toggle("hidden");
+      const isVisible = !isHidden;
+
+      screenToggleBtn.setAttribute("aria-expanded", String(isVisible));
+      screenToggleBtn.setAttribute("title", isVisible ? "사회자 화면 숨기기" : "사회자 화면 보이기");
+      screenToggleBtn.setAttribute("aria-label", isVisible ? "사회자 화면 숨기기" : "사회자 화면 보이기");
+
+      eyeOpenIcon.style.display = isVisible ? "block" : "none";
+      eyeClosedIcon.style.display = isVisible ? "none" : "block";
+
+      if (isHidden) {
+        qrPopover.classList.remove("open");
+        qrToggleBtn.setAttribute("aria-expanded", "false");
+      }
+    });
 
     // QR 아이콘 클릭 시 팝업 표시/숨김 토글
     qrToggleBtn.addEventListener("click", (e) => {
@@ -209,7 +310,7 @@
       }
     });
 
-    // ESC 키로도 닫기
+    // ESC 키로 QR 팝업 닫기
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         qrPopover.classList.remove("open");

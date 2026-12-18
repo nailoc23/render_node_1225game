@@ -13,13 +13,47 @@
       margin: 0;
       min-height: 100vh;
       background-color: #0f172a;
-      background-image: url("/images/slides_01.webp");
+      padding: 24px 16px;
+      color: #0f172a;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 배경 슬라이드 레이어 (2장 교차 슬라이드) */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background-color: #0f172a;
+      pointer-events: none;
+    }
+    .bg-slide {
+      position: absolute;
+      inset: 0;
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
-      background-attachment: fixed;
-      padding: 24px 16px;
-      color: #0f172a;
+      transform: translate3d(0, 0, 0);
+      opacity: 0;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+      will-change: transform, opacity;
+    }
+    .bg-slide.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      z-index: 2;
+    }
+    .bg-slide.enter-right {
+      opacity: 0;
+      transform: translate3d(8%, 0, 0);
+      z-index: 3;
+      transition: none;
+    }
+    .bg-slide.exit-left {
+      opacity: 0;
+      transform: translate3d(-8%, 0, 0);
+      z-index: 1;
     }
 
     /* 우측 상단 화면 표시/숨김 토글 아이콘 버튼 */
@@ -45,6 +79,26 @@
     }
     .screen-toggle-btn:hover {
       background: rgba(15, 23, 42, 0.98);
+    }
+
+    /* 숨김 모드일 때 좌측 하단에 현재 슬라이드 번호 뱃지(선택적 표시) */
+    .slide-indicator {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 30;
+      display: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    body.is-hidden .slide-indicator {
+      display: inline-flex;
     }
 
     /* 배경 위 사회자 패널 */
@@ -210,7 +264,6 @@
       font-size: 17px;
     }
 
-    /* 순위 테이블 (스크롤 영역 제한으로 30명도 관리 용이) */
     .table-wrap {
       max-height: 420px;
       overflow: auto;
@@ -239,7 +292,7 @@
       font-weight: bold;
     }
 
-    /* 대기 / 참가자 탭 (30명 대응 필터 + 2열 그리드) */
+    /* 대기 / 참가자 탭 */
     .roster-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -361,6 +414,13 @@
   </style>
 </head>
 <body>
+  <!-- 배경 슬라이드 스테이지 -->
+  <div class="bg-stage" aria-hidden="true">
+    <div id="bgSlideA" class="bg-slide active"></div>
+    <div id="bgSlideB" class="bg-slide"></div>
+  </div>
+  <div id="slideIndicator" class="slide-indicator">SLIDE 01 / 10</div>
+
   <!-- 우측 상단: 사회자 화면 보이기/숨기기 아이콘 버튼 -->
   <button
     type="button"
@@ -368,7 +428,7 @@
     class="screen-toggle-btn"
     aria-expanded="true"
     aria-controls="hostPanel"
-    title="사회자 화면 숨기기"
+    title="사회자 화면 숨기기 (배경 슬라이드 재생)"
     aria-label="사회자 화면 숨기기"
   >
     <svg id="eyeOpenIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -392,7 +452,6 @@
       </div>
     </div>
 
-    <!-- 탭 바 -->
     <div class="tabs" role="tablist" aria-label="사회자 화면 메뉴">
       <button type="button" class="tab-btn" role="tab" id="tab-play" aria-selected="true" aria-controls="panel-play">
         진행 / 순위
@@ -413,7 +472,6 @@
       </button>
     </div>
 
-    <!-- 탭 1: 진행 / 순위 -->
     <section id="panel-play" class="tab-panel active" role="tabpanel" aria-labelledby="tab-play">
       <div class="controls-row">
         <div class="action-btns">
@@ -447,7 +505,6 @@
       </div>
     </section>
 
-    <!-- 탭 2: 대기중 / 참가자 목록 (30명 대응) -->
     <section id="panel-roster" class="tab-panel" role="tabpanel" aria-labelledby="tab-roster">
       <div class="roster-toolbar">
         <div class="filter-group" role="group" aria-label="참가자 상태 필터">
@@ -469,7 +526,6 @@
       </div>
     </section>
 
-    <!-- 탭 3: QR 입장 화면 -->
     <section id="panel-qr" class="tab-panel" role="tabpanel" aria-labelledby="tab-qr">
       <div class="qr-stage">
         <img src="/images/qr-play.png" alt="참가자 접속 QR 코드" />
@@ -486,6 +542,86 @@
   <script>
     const socket = io();
 
+    // 배경 슬라이드 설정 (slides_01.webp ~ slides_10.webp)
+    const SLIDE_IMAGES = Array.from({ length: 10 }, (_, i) => {
+      const num = String(i + 1).padStart(2, "0");
+      return `/images/slides_${num}.webp`;
+    });
+    const SLIDE_INTERVAL_MS = 4500;
+
+    const bgSlideA = document.getElementById("bgSlideA");
+    const bgSlideB = document.getElementById("bgSlideB");
+    const slideIndicator = document.getElementById("slideIndicator");
+
+    let activeSlideEl = bgSlideA;
+    let standbySlideEl = bgSlideB;
+    let currentSlideIndex = 0;
+    let slideTimerId = null;
+    let isSlideshowRunning = false;
+
+    function updateSlideIndicator() {
+      const cur = String(currentSlideIndex + 1).padStart(2, "0");
+      const total = String(SLIDE_IMAGES.length).padStart(2, "0");
+      slideIndicator.textContent = `SLIDE ${cur} / ${total}`;
+    }
+
+    // 초기 이미지 세팅
+    activeSlideEl.style.backgroundImage = `url("${SLIDE_IMAGES[0]}")`;
+    updateSlideIndicator();
+
+    // 나머지 슬라이드 프리로드
+    SLIDE_IMAGES.slice(1).forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+
+    function slideToNext() {
+      const nextIndex = (currentSlideIndex + 1) % SLIDE_IMAGES.length;
+      const nextUrl = SLIDE_IMAGES[nextIndex];
+
+      standbySlideEl.className = "bg-slide enter-right";
+      standbySlideEl.style.backgroundImage = `url("${nextUrl}")`;
+
+      // 다음 프레임에 전환 시작
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          activeSlideEl.className = "bg-slide exit-left";
+          standbySlideEl.className = "bg-slide active";
+
+          const prev = activeSlideEl;
+          activeSlideEl = standbySlideEl;
+          standbySlideEl = prev;
+
+          currentSlideIndex = nextIndex;
+          updateSlideIndicator();
+        });
+      });
+    }
+
+    function startSlideshow() {
+      if (isSlideshowRunning) return;
+      isSlideshowRunning = true;
+      slideTimerId = window.setInterval(slideToNext, SLIDE_INTERVAL_MS);
+    }
+
+    function stopSlideshow() {
+      isSlideshowRunning = false;
+      if (slideTimerId !== null) {
+        clearInterval(slideTimerId);
+        slideTimerId = null;
+      }
+      // 현재 화면에서 즉시 정지 (전환 중이던 레이어도 현재 활성 상태로 고정)
+      activeSlideEl.style.transition = "none";
+      activeSlideEl.className = "bg-slide active";
+      standbySlideEl.style.transition = "none";
+      standbySlideEl.className = "bg-slide";
+      requestAnimationFrame(() => {
+        activeSlideEl.style.transition = "";
+        standbySlideEl.style.transition = "";
+      });
+    }
+
+    // 기존 게임/탭/필터 로직
     const startBtn = document.getElementById("startBtn");
     const finishBtn = document.getElementById("finishBtn");
     const statusText = document.getElementById("statusText");
@@ -522,11 +658,9 @@
 
     targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
 
-    // 탭 전환
     function switchTab(tabKey) {
       tabButtons.forEach((btn) => {
-        const isSelected = btn.id === `tab-${tabKey}`;
-        btn.setAttribute("aria-selected", String(isSelected));
+        btn.setAttribute("aria-selected", String(btn.id === `tab-${tabKey}`));
       });
       Object.entries(tabPanels).forEach(([key, panel]) => {
         panel.classList.toggle("active", key === tabKey);
@@ -534,27 +668,30 @@
     }
 
     tabButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tabKey = btn.id.replace("tab-", "");
-        switchTab(tabKey);
-      });
+      btn.addEventListener("click", () => switchTab(btn.id.replace("tab-", "")));
     });
 
-    // 우측 상단 아이콘 클릭 시 사회자 화면 표시/숨김 토글
+    // 우측 상단 아이콘: 숨길 때 슬라이드 재생, 보일 때 현재 슬라이드에서 정지
     screenToggleBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const isHidden = hostPanel.classList.toggle("hidden");
       const isVisible = !isHidden;
 
+      document.body.classList.toggle("is-hidden", isHidden);
       screenToggleBtn.setAttribute("aria-expanded", String(isVisible));
-      screenToggleBtn.setAttribute("title", isVisible ? "사회자 화면 숨기기" : "사회자 화면 보이기");
+      screenToggleBtn.setAttribute("title", isVisible ? "사회자 화면 숨기기 (배경 슬라이드 재생)" : "사회자 화면 보이기 (슬라이드 정지)");
       screenToggleBtn.setAttribute("aria-label", isVisible ? "사회자 화면 숨기기" : "사회자 화면 보이기");
 
       eyeOpenIcon.style.display = isVisible ? "block" : "none";
       eyeClosedIcon.style.display = isVisible ? "none" : "block";
+
+      if (isHidden) {
+        startSlideshow();
+      } else {
+        stopSlideshow();
+      }
     });
 
-    // 참가자 필터 & 검색
     filterButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         currentFilter = btn.dataset.filter;

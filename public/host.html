@@ -19,6 +19,7 @@
       background-repeat: no-repeat;
       background-attachment: fixed;
       padding: 24px 16px;
+      color: #0f172a;
     }
 
     /* 우측 상단 화면 표시/숨김 토글 아이콘 버튼 */
@@ -34,7 +35,7 @@
       justify-content: center;
       margin: 0;
       padding: 0;
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.85);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: 999px;
@@ -43,15 +44,15 @@
       cursor: pointer;
     }
     .screen-toggle-btn:hover {
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(15, 23, 42, 0.98);
     }
 
     /* 배경 위 사회자 패널 */
     .host-panel {
-      max-width: 780px;
+      max-width: 860px;
       margin: 16px auto 0;
       padding: 24px;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
       border-radius: 16px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
@@ -64,107 +65,298 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      position: relative;
-      padding-right: 48px; /* 우측 상단 고정 토글 버튼과 겹침 방지 */
-      margin-bottom: 12px;
+      gap: 12px;
+      padding-right: 48px;
+      margin-bottom: 14px;
     }
     .top-bar h1 {
       margin: 0;
+      font-size: 28px;
     }
-    .qr-toggle-btn {
+    .summary-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .badge.playing {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .badge.finished {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    /* 탭 네비게이션 */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      flex: 1;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 14px;
-      font-weight: bold;
-      padding: 8px 12px;
-      margin-right: 0;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .qr-toggle-btn:hover,
-    .qr-toggle-btn[aria-expanded="true"] {
-      background: #f1f5f9;
-      border-color: #64748b;
-    }
-    .qr-popover {
-      display: none;
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      z-index: 20;
-      width: 230px;
-      padding: 14px;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
-      text-align: center;
-    }
-    .qr-popover.open {
-      display: block;
-    }
-    .qr-popover img {
-      display: block;
-      width: 180px;
-      height: 180px;
-      object-fit: contain;
-      margin: 0 auto 8px;
-    }
-    .qr-caption {
-      font-size: 13px;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 14px;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
       color: #475569;
-      line-height: 1.4;
+      background: transparent;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    button {
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.6);
+    }
+    .tab-btn[aria-selected="true"] {
+      background: #fff;
+      color: #0f172a;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .tab-count {
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .tab-btn[aria-selected="true"] .tab-count {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* 컨트롤 & 타이머 */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    button.action-btn {
       font-size: 16px;
+      font-weight: 700;
       padding: 10px 18px;
-      margin-right: 8px;
+      margin: 0;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
       cursor: pointer;
     }
+    button.action-btn.primary {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    button.action-btn:hover {
+      opacity: 0.92;
+    }
+
     .timer-box {
       font-size: 36px;
       font-weight: bold;
       font-variant-numeric: tabular-nums;
-      margin: 16px 0;
-      padding: 12px 18px;
-      background: #f5f7fa;
-      border: 1px solid #dce3ec;
-      border-radius: 8px;
+      margin: 12px 0 16px;
+      padding: 12px 20px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
       display: inline-block;
     }
     .timer-box .label {
       display: block;
       font-size: 13px;
       font-weight: normal;
-      color: #666;
+      color: #64748b;
       margin-bottom: 4px;
     }
     .timer-box .sep {
-      color: #888;
+      color: #94a3b8;
       margin: 0 10px;
     }
+
     .status {
-      margin: 14px 0;
+      margin: 0 0 12px;
       font-weight: bold;
-      font-size: 18px;
+      font-size: 17px;
+    }
+
+    /* 순위 테이블 (스크롤 영역 제한으로 30명도 관리 용이) */
+    .table-wrap {
+      max-height: 420px;
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 16px;
-      background: rgba(255, 255, 255, 0.85);
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      z-index: 1;
     }
     th, td {
-      border: 1px solid #ddd;
-      padding: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 9px 12px;
       text-align: left;
+      font-size: 14px;
     }
     .winner {
       background: #fff7cc;
       font-weight: bold;
+    }
+
+    /* 대기 / 참가자 탭 (30명 대응 필터 + 2열 그리드) */
+    .roster-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .filter-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .search-input {
+      min-width: 220px;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      max-height: 460px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .player-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .player-name {
+      font-weight: 700;
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .player-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.waiting {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .pill.done {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    /* QR 전용 탭 */
+    .qr-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 28px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+    }
+    .qr-stage img {
+      width: min(320px, 70vw);
+      height: min(320px, 70vw);
+      object-fit: contain;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    .qr-stage h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    .qr-stage p {
+      margin: 0 0 16px;
+      color: #475569;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .empty-msg {
+      padding: 28px 12px;
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
     }
   </style>
 </head>
@@ -179,12 +371,10 @@
     title="사회자 화면 숨기기"
     aria-label="사회자 화면 숨기기"
   >
-    <!-- 눈(보이기) 아이콘 SVG -->
     <svg id="eyeOpenIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
       <circle cx="12" cy="12" r="3"></circle>
     </svg>
-    <!-- 눈 감음(숨김) 아이콘 SVG -->
     <svg id="eyeClosedIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display: none;">
       <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
       <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19"></path>
@@ -196,17 +386,22 @@
   <main id="hostPanel" class="host-panel">
     <div class="top-bar">
       <h1>사회자 화면</h1>
+      <div class="summary-badges">
+        <span id="statusBadge" class="badge">대기 중</span>
+        <span id="countBadge" class="badge">참가자 0명</span>
+      </div>
+    </div>
 
-      <button
-        type="button"
-        id="qrToggleBtn"
-        class="qr-toggle-btn"
-        aria-expanded="false"
-        aria-controls="qrPopover"
-        title="참가자 접속 QR 코드 보기/숨기기"
-      >
-        <!-- QR 아이콘 SVG -->
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <!-- 탭 바 -->
+    <div class="tabs" role="tablist" aria-label="사회자 화면 메뉴">
+      <button type="button" class="tab-btn" role="tab" id="tab-play" aria-selected="true" aria-controls="panel-play">
+        진행 / 순위
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-roster" aria-selected="false" aria-controls="panel-roster">
+        대기 · 참가자 <span class="tab-count" id="rosterTabCount">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="3" y="3" width="7" height="7" rx="1"></rect>
           <rect x="14" y="3" width="7" height="7" rx="1"></rect>
           <rect x="3" y="14" width="7" height="7" rx="1"></rect>
@@ -214,48 +409,89 @@
           <path d="M20 14v3"></path>
           <path d="M14 20h7"></path>
         </svg>
-        <span>QR</span>
+        QR 입장
       </button>
+    </div>
 
-      <div id="qrPopover" class="qr-popover" role="dialog" aria-label="참가자 접속 QR 코드">
-        <img src="/images/qr-play.png" alt="참가자 접속 QR 코드" />
-        <div class="qr-caption">스마트폰 카메라로 스캔해 참가 페이지에 접속하세요.</div>
+    <!-- 탭 1: 진행 / 순위 -->
+    <section id="panel-play" class="tab-panel active" role="tabpanel" aria-labelledby="tab-play">
+      <div class="controls-row">
+        <div class="action-btns">
+          <button id="startBtn" class="action-btn primary">게임 시작</button>
+          <button id="finishBtn" class="action-btn">결과 확정</button>
+        </div>
+        <div class="status" id="statusText">상태: 대기 중 | 참가자 0명</div>
       </div>
-    </div>
 
-    <div>
-      <button id="startBtn">게임 시작</button>
-      <button id="finishBtn">결과 확정</button>
-    </div>
+      <div class="timer-box" id="timerBox">
+        <span class="label">현재 진행 시간 / 목표 시간</span>
+        <span id="elapsedDisplay">00.000s</span>
+        <span class="sep">/</span>
+        <span id="targetDisplay">12.250s</span>
+      </div>
 
-    <div class="timer-box" id="timerBox">
-      <span class="label">현재 진행 시간 / 목표 시간</span>
-      <span id="elapsedDisplay">00.000s</span>
-      <span class="sep">/</span>
-      <span id="targetDisplay">12.250s</span>
-    </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>참가자</th>
+              <th>기록(초)</th>
+              <th>오차(초)</th>
+            </tr>
+          </thead>
+          <tbody id="playerList">
+            <tr><td colspan="4" class="empty-msg">아직 참가자가 없습니다. 'QR 입장' 탭을 띄워주세요.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-    <div class="status" id="statusText">상태: 대기 중</div>
+    <!-- 탭 2: 대기중 / 참가자 목록 (30명 대응) -->
+    <section id="panel-roster" class="tab-panel" role="tabpanel" aria-labelledby="tab-roster">
+      <div class="roster-toolbar">
+        <div class="filter-group" role="group" aria-label="참가자 상태 필터">
+          <button type="button" class="filter-btn active" data-filter="all">전체</button>
+          <button type="button" class="filter-btn" data-filter="waiting">대기/진행중</button>
+          <button type="button" class="filter-btn" data-filter="done">기록완료</button>
+        </div>
+        <input
+          type="search"
+          id="rosterSearch"
+          class="search-input"
+          placeholder="참가자 이름 검색..."
+          aria-label="참가자 이름 검색"
+        />
+      </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>순위</th>
-          <th>참가자</th>
-          <th>기록(초)</th>
-          <th>오차(초)</th>
-        </tr>
-      </thead>
-      <tbody id="playerList"></tbody>
-    </table>
+      <div id="rosterGrid" class="roster-grid">
+        <div class="empty-msg">참가자 목록이 비어 있습니다.</div>
+      </div>
+    </section>
+
+    <!-- 탭 3: QR 입장 화면 -->
+    <section id="panel-qr" class="tab-panel" role="tabpanel" aria-labelledby="tab-qr">
+      <div class="qr-stage">
+        <img src="/images/qr-play.png" alt="참가자 접속 QR 코드" />
+        <h2>스마트폰으로 QR을 스캔해 입장하세요</h2>
+        <p>
+          참가 인원이 많을 때는 이 탭을 켜두면 화면이 깔끔하게 유지됩니다.<br />
+          입장 현황은 상단 <strong>대기 · 참가자</strong> 탭에서 바로 확인할 수 있습니다.
+        </p>
+      </div>
+    </section>
   </main>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
+
     const startBtn = document.getElementById("startBtn");
     const finishBtn = document.getElementById("finishBtn");
     const statusText = document.getElementById("statusText");
+    const statusBadge = document.getElementById("statusBadge");
+    const countBadge = document.getElementById("countBadge");
+    const rosterTabCount = document.getElementById("rosterTabCount");
     const playerList = document.getElementById("playerList");
     const elapsedDisplay = document.getElementById("elapsedDisplay");
     const targetDisplay = document.getElementById("targetDisplay");
@@ -265,16 +501,44 @@
     const eyeOpenIcon = document.getElementById("eyeOpenIcon");
     const eyeClosedIcon = document.getElementById("eyeClosedIcon");
 
-    const qrToggleBtn = document.getElementById("qrToggleBtn");
-    const qrPopover = document.getElementById("qrPopover");
+    const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+    const tabPanels = {
+      play: document.getElementById("panel-play"),
+      roster: document.getElementById("panel-roster"),
+      qr: document.getElementById("panel-qr")
+    };
+
+    const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
+    const rosterSearch = document.getElementById("rosterSearch");
+    const rosterGrid = document.getElementById("rosterGrid");
 
     let targetSeconds = 12.25;
     let currentStartTime = null;
     let currentStatus = "waiting";
-    // requestAnimationFrame 핸들 ID 저장용
+    let currentPlayers = [];
+    let currentFilter = "all";
+    let currentSearch = "";
     let rafId = null;
 
     targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
+
+    // 탭 전환
+    function switchTab(tabKey) {
+      tabButtons.forEach((btn) => {
+        const isSelected = btn.id === `tab-${tabKey}`;
+        btn.setAttribute("aria-selected", String(isSelected));
+      });
+      Object.entries(tabPanels).forEach(([key, panel]) => {
+        panel.classList.toggle("active", key === tabKey);
+      });
+    }
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tabKey = btn.id.replace("tab-", "");
+        switchTab(tabKey);
+      });
+    });
 
     // 우측 상단 아이콘 클릭 시 사회자 화면 표시/숨김 토글
     screenToggleBtn.addEventListener("click", (e) => {
@@ -288,34 +552,20 @@
 
       eyeOpenIcon.style.display = isVisible ? "block" : "none";
       eyeClosedIcon.style.display = isVisible ? "none" : "block";
-
-      if (isHidden) {
-        qrPopover.classList.remove("open");
-        qrToggleBtn.setAttribute("aria-expanded", "false");
-      }
     });
 
-    // QR 아이콘 클릭 시 팝업 표시/숨김 토글
-    qrToggleBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const isOpen = qrPopover.classList.toggle("open");
-      qrToggleBtn.setAttribute("aria-expanded", String(isOpen));
+    // 참가자 필터 & 검색
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        renderRoster();
+      });
     });
 
-    // 팝업 바깥 영역 클릭 시 닫기
-    document.addEventListener("click", (e) => {
-      if (!qrPopover.contains(e.target) && !qrToggleBtn.contains(e.target)) {
-        qrPopover.classList.remove("open");
-        qrToggleBtn.setAttribute("aria-expanded", "false");
-      }
-    });
-
-    // ESC 키로 QR 팝업 닫기
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        qrPopover.classList.remove("open");
-        qrToggleBtn.setAttribute("aria-expanded", "false");
-      }
+    rosterSearch.addEventListener("input", (e) => {
+      currentSearch = e.target.value.trim().toLowerCase();
+      renderRoster();
     });
 
     function formatSeconds(sec) {
@@ -323,7 +573,6 @@
       return sec < 10 ? `0${fixed}s` : `${fixed}s`;
     }
 
-    // 브라우저 화면 갱신 주기에 맞춰 현재 경과 시간을 부드럽게 업데이트
     function updateElapsed() {
       if (currentStartTime === null) {
         elapsedDisplay.textContent = "00.000s";
@@ -334,7 +583,6 @@
       const sec = (Date.now() - currentStartTime) / 1000;
       elapsedDisplay.textContent = formatSeconds(sec);
 
-      // 게임 진행 중일 때만 다음 프레임 갱신을 예약
       if (currentStatus === "playing") {
         rafId = requestAnimationFrame(updateElapsed);
       } else {
@@ -342,13 +590,11 @@
       }
     }
 
-    // 중복 프레임 예약 방지를 위해 기존 rAF를 취소한 뒤 새로 시작
     function startTimerLoop() {
       stopTimerLoop();
       rafId = requestAnimationFrame(updateElapsed);
     }
 
-    // 예약된 requestAnimationFrame 콜백 정리
     function stopTimerLoop() {
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -356,13 +602,67 @@
       }
     }
 
-    startBtn.addEventListener("click", () => {
-      socket.emit("host:start");
-    });
+    startBtn.addEventListener("click", () => socket.emit("host:start"));
+    finishBtn.addEventListener("click", () => socket.emit("host:finish"));
 
-    finishBtn.addEventListener("click", () => {
-      socket.emit("host:finish");
-    });
+    function renderRankingTable() {
+      if (!currentPlayers.length) {
+        playerList.innerHTML = `<tr><td colspan="4" class="empty-msg">아직 참가자가 없습니다. 'QR 입장' 탭을 띄워주세요.</td></tr>`;
+        return;
+      }
+
+      const rankedWithRecord = currentPlayers.filter((p) => p.diff !== null);
+      const winnerId =
+        currentStatus === "finished" && rankedWithRecord.length > 0
+          ? rankedWithRecord[0].id
+          : null;
+
+      playerList.innerHTML = currentPlayers
+        .map((p, idx) => {
+          const isWinner = p.id === winnerId;
+          return `
+            <tr class="${isWinner ? "winner" : ""}">
+              <td>${p.diff !== null ? idx + 1 : "-"}</td>
+              <td>${escapeHtml(p.name)} ${isWinner ? "🏆 우승" : ""}</td>
+              <td>${p.elapsed !== null ? p.elapsed.toFixed(3) + "s" : "대기/진행중"}</td>
+              <td>${p.diff !== null ? p.diff.toFixed(3) + "s" : "-"}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderRoster() {
+      const filtered = currentPlayers.filter((p) => {
+        const isDone = p.elapsed !== null;
+        if (currentFilter === "waiting" && isDone) return false;
+        if (currentFilter === "done" && !isDone) return false;
+        if (currentSearch && !String(p.name || "").toLowerCase().includes(currentSearch)) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        rosterGrid.innerHTML = `<div class="empty-msg">조건에 맞는 참가자가 없습니다.</div>`;
+        return;
+      }
+
+      rosterGrid.innerHTML = filtered
+        .map((p) => {
+          const isDone = p.elapsed !== null;
+          return `
+            <div class="player-card">
+              <div>
+                <div class="player-name">${escapeHtml(p.name)}</div>
+                <div class="player-meta">${isDone ? `기록 ${p.elapsed.toFixed(3)}s` : "대기 / 진행중"}</div>
+              </div>
+              <span class="pill ${isDone ? "done" : "waiting"}">${isDone ? "완료" : "대기"}</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
 
     socket.on("game:state", (state) => {
       if (typeof state.targetSeconds === "number") {
@@ -372,8 +672,8 @@
 
       currentStartTime = state.startTime;
       currentStatus = state.status;
+      currentPlayers = Array.isArray(state.players) ? state.players : [];
 
-      // playing 상태일 때만 rAF 타이머 루프를 실행하고, 그 외 상태에서는 정지
       if (state.status === "playing" && state.startTime) {
         startTimerLoop();
       } else {
@@ -388,31 +688,20 @@
         playing: "진행 중 (STOP 대기)",
         finished: "결과 확정"
       };
-      statusText.textContent = `상태: ${labelMap[state.status] || state.status} | 참가자 ${state.players.length}명`;
+      const statusLabel = labelMap[state.status] || state.status;
 
-      const rankedWithRecord = state.players.filter((p) => p.diff !== null);
-      const winnerId =
-        state.status === "finished" && rankedWithRecord.length > 0
-          ? rankedWithRecord[0].id
-          : null;
+      statusText.textContent = `상태: ${statusLabel} | 참가자 ${currentPlayers.length}명`;
+      statusBadge.textContent = statusLabel;
+      statusBadge.className = `badge ${state.status === "playing" ? "playing" : state.status === "finished" ? "finished" : ""}`;
+      countBadge.textContent = `참가자 ${currentPlayers.length}명`;
+      rosterTabCount.textContent = String(currentPlayers.length);
 
-      playerList.innerHTML = state.players
-        .map((p, idx) => {
-          const isWinner = p.id === winnerId;
-          return `
-            <tr class="${isWinner ? "winner" : ""}">
-              <td>${p.diff !== null ? idx + 1 : "-"}</td>
-              <td>${escapeHtml(p.name)} ${isWinner ? "🏆 우승" : ""}</td>
-              <td>${p.elapsed !== null ? p.elapsed.toFixed(3) + "s" : "대기/진행중"}</td>
-              <td>${p.diff !== null ? p.diff.toFixed(3) + "s" : "-"}</td>
-            </tr>
-          `;
-        })
-        .join("");
+      renderRankingTable();
+      renderRoster();
     });
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (m) => ({
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",

@@ -2,61 +2,430 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>12.25초 게임 - 참가자</title>
   <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
-      font-family: sans-serif;
-      max-width: 460px;
-      margin: 40px auto;
-      padding: 0 16px;
-      text-align: center;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      color: #ffffff;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(120, 185, 255, 0.35), transparent 55%),
+        linear-gradient(180deg, #16498a 0%, #1c5ba6 48%, #6ea5dc 85%, #b9d7f2 100%);
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(22px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+      overflow-x: hidden;
+      position: relative;
     }
-    input {
-      font-size: 16px;
-      padding: 10px;
-      width: 65%;
+
+    /* 배경 눈송이 레이어 */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
     }
-    button {
-      font-size: 18px;
-      padding: 12px 20px;
-      cursor: pointer;
+
+    .snowflake {
+      position: absolute;
+      top: -16px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 4px rgba(255, 255, 255, 0.45);
+      animation: fall linear infinite;
+      will-change: transform;
     }
-    #stopBtn {
+
+    @keyframes fall {
+      0% {
+        transform: translate3d(0, -16px, 0);
+      }
+      50% {
+        transform: translate3d(var(--drift, 14px), 50vh, 0);
+      }
+      100% {
+        transform: translate3d(calc(var(--drift, 14px) * -0.4), 105vh, 0);
+      }
+    }
+
+    .container {
       width: 100%;
-      height: 140px;
-      font-size: 28px;
-      margin-top: 24px;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* 상단 리본 타이틀 */
+    .ribbon-title {
+      position: relative;
+      background: linear-gradient(180deg, #e51d2a 0%, #8e0c14 100%);
+      border: 2.5px solid #ffd452;
+      border-radius: 10px;
+      padding: 10px 26px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      margin-top: 4px;
+      max-width: calc(100% - 24px);
+    }
+    .ribbon-title::before,
+    .ribbon-title::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      width: 22px;
+      height: 22px;
+      background: #7d0910;
+      border: 2px solid #ffd452;
+      z-index: -1;
+    }
+    .ribbon-title::before {
+      left: -13px;
+      transform: skewY(16deg);
+      border-radius: 4px 0 0 8px;
+    }
+    .ribbon-title::after {
+      right: -13px;
+      transform: skewY(-16deg);
+      border-radius: 0 4px 8px 0;
+    }
+    .ribbon-title h1 {
+      font-size: clamp(22px, 6.8vw, 30px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #ffe875;
+      text-shadow: 0 3px 0 #5b050a;
+      white-space: nowrap;
+    }
+
+    .join-guide {
+      font-size: clamp(12.5px, 3.6vw, 14px);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    /* 참가 등록 폼 */
+    #joinForm {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      min-width: 0;
+    }
+    .input-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 3px solid #f2b705;
+      border-radius: 14px;
+      padding: 0 10px;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+    }
+    .input-icon {
+      flex-shrink: 0;
+      color: #475569;
+      font-size: 15px;
+      margin-right: 6px;
+      user-select: none;
+    }
+    #nameInput {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      padding: 10px 0;
+    }
+    #nameInput:disabled {
+      color: #64748b;
+    }
+    #joinBtn {
+      flex: 0 0 auto;
+      border: 2.5px solid #ffd452;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ff3b30 0%, #b31217 100%);
+      color: #ffffff;
+      font-size: clamp(13px, 3.6vw, 15px);
+      font-weight: 800;
+      padding: 10px 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+    }
+    #joinBtn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* 목표 배지 */
+    .target-banner {
+      width: 100%;
+      text-align: center;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #162238 0%, #0b1322 100%);
+      border: 2.5px solid #f5be2c;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.28);
+      font-size: clamp(13.5px, 3.8vw, 15px);
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .target-banner strong {
+      color: #ffd43b;
+      font-size: clamp(16px, 4.5vw, 18px);
+    }
+
+    /* 단색 테두리 STOP 카드 */
+    .candy-frame {
+      width: 100%;
+      padding: 7px;
+      border-radius: 22px;
+      background: #0b2b54;
+      border: 4px solid #ffd452;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+      min-width: 0;
+    }
+
+    .stop-panel {
+      background: radial-gradient(circle at 50% 45%, #19579e 0%, #0b2b54 82%);
+      border-radius: 14px;
+      padding: 16px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-pill {
+      width: 100%;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(6, 20, 43, 0.6);
+      border: 1px solid rgba(255, 232, 133, 0.3);
+      font-size: clamp(12.5px, 3.5vw, 13.5px);
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+
+    #stopBtn {
+      width: min(196px, 56vw);
+      aspect-ratio: 1 / 1;
+      height: auto;
+      border-radius: 50%;
+      border: 4px solid #ffd452;
+      background: linear-gradient(180deg, #e11d2a 0%, #9e1118 100%);
+      color: #ffffff;
+      font-size: clamp(24px, 7.5vw, 32px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 8px 0 #6b090d, 0 14px 22px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, filter 0.15s ease;
+      padding: 0 10px;
+      word-break: keep-all;
+    }
+    #stopBtn:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 #6b090d, 0 6px 12px rgba(0, 0, 0, 0.35);
     }
     #stopBtn:disabled {
       opacity: 0.65;
       cursor: not-allowed;
+      box-shadow: 0 5px 0 #4a1216;
     }
-    .info {
-      margin-top: 16px;
-      font-size: 17px;
+
+    .panel-caption {
+      font-size: clamp(12px, 3.3vw, 13px);
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: center;
+      word-break: keep-all;
+    }
+
+    .result-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      font-size: clamp(13px, 3.6vw, 14px);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .result-box:empty {
+      display: none;
+    }
+    .result-box strong {
+      color: #b31217;
+    }
+
+    /* 참여 방법 카드 */
+    .guide-card {
+      width: 100%;
+      background: rgba(241, 245, 249, 0.94);
+      border-radius: 16px;
+      padding: 13px 16px;
+      color: #1e293b;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+    }
+    .guide-title {
+      font-size: 14px;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+    .guide-list {
+      list-style: none;
+      font-size: clamp(12.5px, 3.5vw, 13px);
+      font-weight: 700;
+      line-height: 1.75;
+      color: #334155;
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: #1e293b;
+      text-align: center;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 360px) {
+      #joinForm {
+        flex-direction: column;
+      }
+      #joinBtn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .snow-layer {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
-  <h1>12.25초 맞추기</h1>
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
 
-  <form id="joinForm">
-    <input id="nameInput" type="text" placeholder="이름을 입력하세요" required maxlength="20" />
-    <button type="submit">참가 등록</button>
-  </form>
+  <main class="container">
+    <div class="ribbon-title">
+      <h1>12.25초 맞추기</h1>
+    </div>
 
-  <div class="info" id="statusMsg">이름을 입력하고 참가 등록을 해주세요.</div>
+    <p class="join-guide">★ 이름을 입력하고 <strong>참가 등록</strong>을 해주세요! ★</p>
 
-  <button id="stopBtn" disabled>STOP</button>
+    <form id="joinForm">
+      <div class="input-wrap">
+        <span class="input-icon" aria-hidden="true">👤</span>
+        <input id="nameInput" type="text" placeholder="이름을 입력하세요" required maxlength="20" />
+      </div>
+      <button id="joinBtn" type="submit">✓ 참가 등록</button>
+    </form>
 
-  <div class="info" id="resultMsg"></div>
+    <div class="target-banner">
+      🎯 목표는 정확히 <strong>12.250</strong> 초
+    </div>
+
+    <section class="candy-frame" aria-label="STOP 버튼 영역">
+      <div class="stop-panel">
+        <div class="status-pill" id="statusMsg">이름을 입력하고 참가 등록을 해주세요.</div>
+        <button id="stopBtn" type="button" disabled>STOP</button>
+        <div class="panel-caption">— 목표 시간에 가장 가까운 순간 STOP! —</div>
+      </div>
+    </section>
+
+    <div class="result-box" id="resultMsg"></div>
+
+    <section class="guide-card" aria-label="참여 방법">
+      <div class="guide-title">🎮 참여 방법</div>
+      <ol class="guide-list">
+        <li>1. 이름을 입력하고 참가 등록</li>
+        <li>2. 정확히 12.250초에 STOP!</li>
+        <li>3. 랭킹에 도전하고 선물 받기!</li>
+      </ol>
+    </section>
+
+    <div class="footer-note">© 2026 CHRISTMAS EVENT. ALL RIGHTS RESERVED.</div>
+  </main>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    // 배경에 살짝 내리는 눈송이 생성 (22개, 저사양/모션 축소 환경 고려)
+    (function initSnow() {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+      const snowLayer = document.getElementById("snowLayer");
+      if (!snowLayer) return;
+
+      const flakeCount = 22;
+      const fragment = document.createDocumentFragment();
+
+      for (let i = 0; i < flakeCount; i++) {
+        const flake = document.createElement("span");
+        flake.className = "snowflake";
+        const size = 3 + Math.random() * 4.5;
+        const duration = 9 + Math.random() * 9;
+        const delay = -(Math.random() * duration);
+        const drift = (Math.random() * 28 - 14).toFixed(1) + "px";
+
+        flake.style.width = `${size}px`;
+        flake.style.height = `${size}px`;
+        flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        flake.style.opacity = `${0.35 + Math.random() * 0.5}`;
+        flake.style.animationDuration = `${duration.toFixed(2)}s`;
+        flake.style.animationDelay = `${delay.toFixed(2)}s`;
+        flake.style.setProperty("--drift", drift);
+
+        fragment.appendChild(flake);
+      }
+
+      snowLayer.appendChild(fragment);
+    })();
+
     const socket = io();
     const joinForm = document.getElementById("joinForm");
     const nameInput = document.getElementById("nameInput");
+    const joinBtn = document.getElementById("joinBtn");
     const statusMsg = document.getElementById("statusMsg");
     const stopBtn = document.getElementById("stopBtn");
     const resultMsg = document.getElementById("resultMsg");
@@ -64,7 +433,6 @@
     let joined = false;
     let currentStatus = "waiting";
     let stoppedThisRound = false;
-    // 클릭 직후 서버 응답이 오기 전까지 중복 전송을 막기 위한 전송 중 플래그
     let isSubmittingStop = false;
 
     joinForm.addEventListener("submit", (e) => {
@@ -77,7 +445,7 @@
     socket.on("player:joined", ({ name }) => {
       joined = true;
       nameInput.disabled = true;
-      joinForm.querySelector("button").disabled = true;
+      joinBtn.disabled = true;
       statusMsg.textContent = `${name}님 등록 완료! 사회자가 시작할 때까지 기다려 주세요.`;
       updateStopButton();
     });
@@ -87,7 +455,6 @@
       const me = state.players.find((p) => p.id === socket.id);
       stoppedThisRound = !!(me && me.elapsed !== null);
 
-      // 서버에서 내 기록이 확인되면 전송 중 상태 해제
       if (stoppedThisRound || state.status !== "playing") {
         isSubmittingStop = false;
       }
@@ -112,9 +479,7 @@
       updateStopButton();
     });
 
-    // STOP 버튼 클릭 시 즉시 잠금 + 피드백 표시 + 중복 전송 방지
     stopBtn.addEventListener("click", () => {
-      // 이미 이번 라운드에 기록했거나, 현재 전송 중이거나, 진행 중 상태가 아니면 무시
       if (stoppedThisRound || isSubmittingStop || !joined || currentStatus !== "playing") {
         return;
       }
@@ -123,7 +488,6 @@
       stoppedThisRound = true;
       updateStopButton();
 
-      // 클릭 즉시 화면 피드백 제공
       statusMsg.textContent = "STOP 기록 전송 중...";
       resultMsg.textContent = "기록을 반영하고 있습니다.";
 
@@ -131,7 +495,6 @@
     });
 
     socket.on("player:result", ({ elapsed, diff, target }) => {
-      // 서버 결과 수신 완료: 전송 중 상태 해제 및 최종 기록 표시
       isSubmittingStop = false;
       stoppedThisRound = true;
       statusMsg.textContent = "STOP 기록 완료!";
@@ -139,7 +502,6 @@
       updateStopButton();
     });
 
-    // 버튼 비활성화 여부와 버튼 문구(STOP / 전송 중... / 기록 완료)를 함께 갱신
     function updateStopButton() {
       const canStop = joined && currentStatus === "playing" && !stoppedThisRound && !isSubmittingStop;
       stopBtn.disabled = !canStop;

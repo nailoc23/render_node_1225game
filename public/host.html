@@ -206,6 +206,7 @@
     }
     .action-btns {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
     }
     button.action-btn {
@@ -222,6 +223,14 @@
       background: #0f172a;
       color: #fff;
       border-color: #0f172a;
+    }
+    button.action-btn.danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    button.action-btn.danger:hover {
+      background: #fee2e2;
     }
     button.action-btn:hover {
       opacity: 0.92;
@@ -565,6 +574,7 @@
         <div class="action-btns">
           <button id="startBtn" class="action-btn primary">게임 시작</button>
           <button id="finishBtn" class="action-btn">결과 확정</button>
+          <button id="resetBtn" class="action-btn danger">게임 재설정</button>
         </div>
         <div class="status" id="statusText">상태: 대기 중 | 참가자 0명</div>
       </div>
@@ -636,7 +646,8 @@
           </div>
         </div>
         <div class="slide-viewport">
-          <img id="slideImage" src="/images/slides_01.webp" alt="슬라이드 1" />
+          <!-- 초기 로딩 시 다운로드 방지: src는 슬라이드 탭 진입 시 할당 -->
+          <img id="slideImage" alt="슬라이드 1" />
         </div>
         <div id="slideDots" class="slide-dots" aria-label="슬라이드 선택"></div>
       </div>
@@ -647,9 +658,9 @@
   <script>
     const socket = io();
 
-    // 게임/탭/필터 로직
     const startBtn = document.getElementById("startBtn");
     const finishBtn = document.getElementById("finishBtn");
+    const resetBtn = document.getElementById("resetBtn");
     const statusText = document.getElementById("statusText");
     const statusBadge = document.getElementById("statusBadge");
     const countBadge = document.getElementById("countBadge");
@@ -675,7 +686,7 @@
     const rosterSearch = document.getElementById("rosterSearch");
     const rosterGrid = document.getElementById("rosterGrid");
 
-    // 슬라이드 탭 설정 (slides_01.webp ~ slides_05.webp)
+    // 슬라이드 탭 설정 (slides_01.webp ~ slides_05.webp) - 초기 프리로드 없음
     const SLIDE_IMAGES = Array.from({ length: 5 }, (_, i) => {
       const num = String(i + 1).padStart(2, "0");
       return `/images/slides_${num}.webp`;
@@ -692,29 +703,59 @@
     let activeTabKey = "play";
     let slideIndex = 0;
     let autoSlideEnabled = true;
+    let pausedByGame = false;
     let slideTimerId = null;
+    const loadedSlides = new Set();
 
-    SLIDE_IMAGES.forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
+    let targetSeconds = 12.25;
+    let currentStartTime = null;
+    let currentStatus = "waiting";
+    let currentPlayers = [];
+    let currentFilter = "all";
+    let currentSearch = "";
+    let rafId = null;
+
+    function syncAutoSlideButton() {
+      const label = pausedByGame
+        ? "자동 재생: 일시정지"
+        : `자동 재생: ${autoSlideEnabled ? "ON" : "OFF"}`;
+      toggleAutoSlideBtn.textContent = label;
+      toggleAutoSlideBtn.classList.toggle("active", autoSlideEnabled && !pausedByGame);
+    }
+
+    function canLoadSlides() {
+      return activeTabKey === "slides" && !hostPanel.classList.contains("hidden");
+    }
 
     const dotButtons = SLIDE_IMAGES.map((_, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "slide-dot" + (idx === 0 ? " active" : "");
       btn.setAttribute("aria-label", `슬라이드 ${idx + 1} 보기`);
-      btn.addEventListener("click", () => renderSlide(idx));
+      btn.addEventListener("click", () => {
+        renderSlide(idx);
+        startAutoSlide();
+      });
       slideDots.appendChild(btn);
       return btn;
     });
 
+    function loadSlideImageIfNeeded(idx, force = false) {
+      if (!canLoadSlides()) return;
+      const src = SLIDE_IMAGES[idx];
+      if (!force && loadedSlides.has(idx) && slideImage.getAttribute("src") === src) {
+        return;
+      }
+      loadedSlides.add(idx);
+      slideImage.src = src;
+    }
+
     function renderSlide(idx) {
       slideIndex = (idx + SLIDE_IMAGES.length) % SLIDE_IMAGES.length;
-      slideImage.src = SLIDE_IMAGES[slideIndex];
       slideImage.alt = `슬라이드 ${slideIndex + 1}`;
       slideCounter.textContent = `SLIDE ${String(slideIndex + 1).padStart(2, "0")} / ${String(SLIDE_IMAGES.length).padStart(2, "0")}`;
       dotButtons.forEach((btn, i) => btn.classList.toggle("active", i === slideIndex));
+      loadSlideImageIfNeeded(slideIndex, true);
     }
 
     function stopAutoSlide() {
@@ -724,11 +765,19 @@
       }
     }
 
+    function pauseAutoSlideForGame() {
+      pausedByGame = true;
+      stopAutoSlide();
+      syncAutoSlideButton();
+    }
+
     function startAutoSlide() {
       stopAutoSlide();
-      if (!autoSlideEnabled || activeTabKey !== "slides" || hostPanel.classList.contains("hidden")) {
+      syncAutoSlideButton();
+      if (!autoSlideEnabled || pausedByGame || currentStatus === "playing" || !canLoadSlides()) {
         return;
       }
+      loadSlideImageIfNeeded(slideIndex);
       slideTimerId = window.setInterval(() => {
         renderSlide(slideIndex + 1);
       }, SLIDE_INTERVAL_MS);
@@ -745,9 +794,14 @@
     });
 
     toggleAutoSlideBtn.addEventListener("click", () => {
+      if (pausedByGame || currentStatus === "playing") {
+        pausedByGame = false;
+        autoSlideEnabled = true;
+        startAutoSlide();
+        return;
+      }
       autoSlideEnabled = !autoSlideEnabled;
-      toggleAutoSlideBtn.textContent = `자동 재생: ${autoSlideEnabled ? "ON" : "OFF"}`;
-      toggleAutoSlideBtn.classList.toggle("active", autoSlideEnabled);
+      syncAutoSlideButton();
       if (autoSlideEnabled) {
         startAutoSlide();
       } else {
@@ -755,26 +809,36 @@
       }
     });
 
-    let targetSeconds = 12.25;
-    let currentStartTime = null;
-    let currentStatus = "waiting";
-    let currentPlayers = [];
-    let currentFilter = "all";
-    let currentSearch = "";
-    let rafId = null;
-
     targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
+    syncAutoSlideButton();
 
     function switchTab(tabKey) {
+      const prevTabKey = activeTabKey;
       activeTabKey = tabKey;
+
+      // 슬라이드 탭 이탈 시 자동 재생 끄기
+      if (prevTabKey === "slides" && tabKey !== "slides") {
+        autoSlideEnabled = false;
+        pausedByGame = false;
+        stopAutoSlide();
+        syncAutoSlideButton();
+      }
+
       tabButtons.forEach((btn) => {
         btn.setAttribute("aria-selected", String(btn.id === `tab-${tabKey}`));
       });
       Object.entries(tabPanels).forEach(([key, panel]) => {
         panel.classList.toggle("active", key === tabKey);
       });
+
       if (tabKey === "slides") {
-        startAutoSlide();
+        loadSlideImageIfNeeded(slideIndex);
+        if (!pausedByGame && currentStatus !== "playing") {
+          startAutoSlide();
+        } else {
+          stopAutoSlide();
+          syncAutoSlideButton();
+        }
       } else {
         stopAutoSlide();
       }
@@ -801,6 +865,7 @@
       if (isHidden) {
         stopAutoSlide();
       } else if (activeTabKey === "slides") {
+        loadSlideImageIfNeeded(slideIndex);
         startAutoSlide();
       }
     });
@@ -852,8 +917,20 @@
       }
     }
 
-    startBtn.addEventListener("click", () => socket.emit("host:start"));
+    startBtn.addEventListener("click", () => {
+      pauseAutoSlideForGame();
+      socket.emit("host:start");
+    });
     finishBtn.addEventListener("click", () => socket.emit("host:finish"));
+    resetBtn.addEventListener("click", () => {
+      const ok = window.confirm(
+        "참가자 접속을 유지한 채 현재 기록과 게임 상태를 대기 상태로 재설정할까요?"
+      );
+      if (!ok) return;
+      stopTimerLoop();
+      elapsedDisplay.textContent = "00.000s";
+      socket.emit("host:reset");
+    });
 
     function renderRankingTable() {
       if (!currentPlayers.length) {
@@ -920,9 +997,17 @@
         targetDisplay.textContent = `${targetSeconds.toFixed(3)}s`;
       }
 
+      const prevStatus = currentStatus;
       currentStartTime = state.startTime;
       currentStatus = state.status;
       currentPlayers = Array.isArray(state.players) ? state.players : [];
+
+      if (state.status === "playing") {
+        pauseAutoSlideForGame();
+      } else if (prevStatus === "playing" && state.status !== "playing") {
+        pausedByGame = false;
+        syncAutoSlideButton();
+      }
 
       if (state.status === "playing" && state.startTime) {
         startTimerLoop();
@@ -930,6 +1015,8 @@
         stopTimerLoop();
         if (state.status === "waiting") {
           elapsedDisplay.textContent = "00.000s";
+          pausedByGame = false;
+          syncAutoSlideButton();
         }
       }
 

@@ -431,49 +431,92 @@
     const resultMsg = document.getElementById("resultMsg");
 
     let joined = false;
+    let playerName = "";
     let currentStatus = "waiting";
     let stoppedThisRound = false;
     let isSubmittingStop = false;
+    let hasReconnectedOnce = false;
+
+    function applyJoinedUi(name) {
+      joined = true;
+      if (name) {
+        playerName = name;
+        nameInput.value = name;
+      }
+      nameInput.disabled = true;
+      joinBtn.disabled = true;
+    }
+
+    function resetRoundState(message) {
+      stoppedThisRound = false;
+      isSubmittingStop = false;
+      resultMsg.textContent = "";
+      if (joined) {
+        statusMsg.textContent =
+          message || `${playerName || "참가자"}님 접속 유지 중! 다음 게임 대기 중입니다.`;
+      }
+      updateStopButton();
+    }
 
     joinForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const name = nameInput.value.trim();
       if (!name) return;
+      playerName = name;
       socket.emit("player:join", name);
     });
 
+    socket.on("connect", () => {
+      if (joined && playerName && hasReconnectedOnce) {
+        socket.emit("player:join", playerName);
+      }
+      hasReconnectedOnce = true;
+    });
+
     socket.on("player:joined", ({ name }) => {
-      joined = true;
-      nameInput.disabled = true;
-      joinBtn.disabled = true;
-      statusMsg.textContent = `${name}님 등록 완료! 사회자가 시작할 때까지 기다려 주세요.`;
+      applyJoinedUi(name || playerName);
+      statusMsg.textContent = `${playerName}님 등록 완료! 사회자가 시작할 때까지 기다려 주세요.`;
       updateStopButton();
     });
 
     socket.on("game:state", (state) => {
+      const prevStatus = currentStatus;
       currentStatus = state.status;
-      const me = state.players.find((p) => p.id === socket.id);
-      stoppedThisRound = !!(me && me.elapsed !== null);
+      const players = Array.isArray(state.players) ? state.players : [];
+      const me = players.find((p) => p.id === socket.id);
+
+      // 서버가 이름 기준으로 재매핑한 경우 동기화
+      if (me && me.name) {
+        applyJoinedUi(me.name);
+      }
+
+      const wasReset =
+        state.status === "waiting" &&
+        (prevStatus === "finished" || prevStatus === "playing" || stoppedThisRound || isSubmittingStop);
+
+      stoppedThisRound = wasReset ? false : !!(me && me.elapsed !== null);
 
       if (stoppedThisRound || state.status !== "playing") {
         isSubmittingStop = false;
       }
 
       if (state.status === "waiting") {
-        isSubmittingStop = false;
-        resultMsg.textContent = "";
-        if (joined) {
-          statusMsg.textContent = "다음 게임 대기 중! 사회자가 시작할 때까지 기다려 주세요.";
-        }
+        resetRoundState(
+          joined
+            ? `${playerName || "참가자"}님 접속 유지 중! 사회자가 시작할 때까지 기다려 주세요.`
+            : undefined
+        );
       } else if (state.status === "playing") {
         if (!stoppedThisRound && !isSubmittingStop) {
           resultMsg.textContent = "";
         }
         if (joined && !isSubmittingStop) {
-          statusMsg.textContent = "게임 진행 중! 12.25초에 맞춰 STOP을 누르세요!";
+          statusMsg.textContent = stoppedThisRound
+            ? "이미 이번 라운드 STOP 기록을 완료했습니다."
+            : "게임 진행 중! 12.25초에 맞춰 STOP을 누르세요!";
         }
       } else if (state.status === "finished" && joined) {
-        statusMsg.textContent = "이번 라운드가 종료되었습니다.";
+        statusMsg.textContent = "이번 라운드가 종료되었습니다. 재설정을 기다려 주세요.";
       }
 
       updateStopButton();

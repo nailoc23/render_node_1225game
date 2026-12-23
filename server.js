@@ -126,6 +126,21 @@ io.on("connection", (socket) => {
     broadcastState();
   });
 
+  // 5) 사회자: 게임 재설정 (접속 유지, 기록/상태 초기화)
+  socket.on("host:reset", () => {
+    gameState.status = "waiting";
+    gameState.startTime = null;
+
+    for (const id of Object.keys(gameState.players)) {
+      gameState.players[id].elapsed = null;
+      gameState.players[id].diff = null;
+      gameState.players[id].stoppedAt = null;
+    }
+
+    console.log("[게임 재설정] 상태=waiting, 기록 초기화");
+    broadcastState();
+  });
+
   socket.on("disconnect", () => {
     const player = gameState.players[socket.id];
     if (player) {

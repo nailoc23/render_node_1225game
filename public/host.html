@@ -635,7 +635,7 @@
         QR 입장
       </button>
       <button type="button" class="tab-btn" role="tab" id="tab-slides" aria-selected="false" aria-controls="panel-slides">
-        슬라이드 (1~62)
+        슬라이드 (1~71)
       </button>
     </div>
 
@@ -708,7 +708,7 @@
     <section id="panel-slides" class="tab-panel" role="tabpanel" aria-labelledby="tab-slides">
       <div class="slide-tab-stage">
         <div class="slide-toolbar">
-          <strong id="slideCounter">SLIDE 01 / 62</strong>
+          <strong id="slideCounter">SLIDE 01 / 71</strong>
           <div class="slide-toolbar-btns">
             <button type="button" id="prevSlideBtn" class="slide-btn">이전</button>
             <button type="button" id="nextSlideBtn" class="slide-btn">다음</button>
@@ -732,7 +732,7 @@
   <!-- 전체 화면 확대 라이트박스 모달 -->
   <div id="zoomModal" class="zoom-modal" role="dialog" aria-modal="true" aria-label="슬라이드 확대 보기">
     <div class="zoom-modal-bar">
-      <strong id="modalSlideCounter">SLIDE 01 / 62</strong>
+      <strong id="modalSlideCounter">SLIDE 01 / 71</strong>
       <div class="slide-toolbar-btns">
         <button type="button" id="modalPrevBtn" class="slide-btn">이전</button>
         <button type="button" id="modalNextBtn" class="slide-btn">다음</button>
@@ -781,8 +781,8 @@
     const rosterSearch = document.getElementById("rosterSearch");
     const rosterGrid = document.getElementById("rosterGrid");
 
-    // 슬라이드 탭 설정 (slides_01.webp ~ slides_62.webp) - 초기 프리로드 없음
-    const SLIDE_COUNT = 62;
+    // 슬라이드 탭 설정 (slides_01.webp ~ slides_71.webp) - 초기 프리로드 없음
+    const SLIDE_COUNT = 71;
     const SLIDE_IMAGES = Array.from({ length: SLIDE_COUNT }, (_, i) => {
       const num = String(i + 1).padStart(2, "0");
       return `/images/slides_${num}.webp`;
